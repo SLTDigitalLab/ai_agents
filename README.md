@@ -43,6 +43,8 @@ Compose supplies `POSTGRES_URL` and `QDRANT_URL` automatically. See [backend set
 
 Configure integrations only when needed: Microsoft Graph credentials for ingestion, `BITRIX24_WEBHOOK_URL` for leads, `MAIL_*` for orders, and `SMTP_*` plus `CONTACT_RECEIVER_EMAIL` for the contact form. Neo4j, Ollama, remote KB access, and LifeStore setup are covered in [operations](docs/operations.md).
 
+**Local test login (optional):** To run locally without Microsoft sign-in, set `AZURE_AUTH_ENABLED=false` and `VITE_LOCAL_TEST_LOGIN=true` in your local `.env`, then run `docker compose up -d --force-recreate backend frontend`. The frontend test login is off by default and works only on `localhost` or `127.0.0.1`. Never set `AZURE_AUTH_ENABLED=false` on a deployed server, because it turns off the backend login check.
+
 ### 3. Start and open the app
 
 Run from the project root:

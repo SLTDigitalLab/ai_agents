@@ -17,6 +17,7 @@ import embryoLogo from './assets/embryo-removebg.png';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import ContactUsPage from './components/ContactUsPage';
 import RainbowPages from './components/RainbowPages';
+import { isLocalTestLogin, TEST_USER } from './localTestLogin';
 
 // Initialize MSAL outside the components
 const msalInstance = new PublicClientApplication(msalConfig);
@@ -256,11 +257,23 @@ const SidebarRail = ({ onNewChat, user, onLogout, agentColor }) => (
   </aside>
 );
 
+// Same as MSAL's templates, but local test mode counts as signed in.
+const SignedIn = ({ children }) =>
+  isLocalTestLogin()
+    ? <>{children}</>
+    : <AuthenticatedTemplate>{children}</AuthenticatedTemplate>;
+
+const SignedOut = ({ children }) =>
+  isLocalTestLogin()
+    ? null
+    : <UnauthenticatedTemplate>{children}</UnauthenticatedTemplate>;
+
 const AgentWrapper = () => {
   const { agentType } = useParams();
   const { instance, accounts } = useMsal();
   const location = useLocation();
-  const user = accounts[0] || {};
+  const testMode = isLocalTestLogin();
+  const user = testMode ? TEST_USER : (accounts[0] || {});
   const agentConfig = AGENTS[agentType];
   const { theme } = useTheme();
 
@@ -272,7 +285,7 @@ const AgentWrapper = () => {
     );
   }
 
-  const isAuthed = accounts.length > 0;
+  const isAuthed = testMode || accounts.length > 0;
   const isPublicAgent = agentConfig.public === true;
 
   // Dark mode only applies in the authenticated chat surface; login stays light.
@@ -339,14 +352,14 @@ const AgentWrapper = () => {
 
       {/* ── Left Sidebar: internal authenticated agents only ─────────── */}
       {!isPublicAgent && (
-        <AuthenticatedTemplate>
+        <SignedIn>
           <SidebarRail
             onNewChat={() => chatRef.current?.clearChat()}
             user={user}
             onLogout={handleLogout}
             agentColor={agentConfig.color}
           />
-        </AuthenticatedTemplate>
+        </SignedIn>
       )}
 
       {/* ── Main Column ───────────────────────────────── */}
@@ -360,7 +373,7 @@ const AgentWrapper = () => {
         >
           {/* Mobile-only new chat button: internal authenticated agents only */}
           {!isPublicAgent && (
-            <AuthenticatedTemplate>
+            <SignedIn>
               <motion.button
                 type="button"
                 onClick={() => chatRef.current?.clearChat()}
@@ -379,7 +392,7 @@ const AgentWrapper = () => {
                   <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0010 3H4.75A2.75 2.75 0 002 5.75v9.5A2.75 2.75 0 004.75 18h9.5A2.75 2.75 0 0017 15.25V10a.75.75 0 00-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5z" />
                 </svg>
               </motion.button>
-            </AuthenticatedTemplate>
+            </SignedIn>
           )}
 
           {/* Agent identity: logo if provided, otherwise title text */}
@@ -406,7 +419,7 @@ const AgentWrapper = () => {
             />
 
             {!isPublicAgent && (
-              <AuthenticatedTemplate>
+              <SignedIn>
                 <div className="sm:hidden">
                   <UserAvatarMenu
                     user={user}
@@ -415,7 +428,7 @@ const AgentWrapper = () => {
                     placement="downLeft"
                   />
                 </div>
-              </AuthenticatedTemplate>
+              </SignedIn>
             )}
           </div>
         </motion.header>
@@ -459,7 +472,7 @@ const AgentWrapper = () => {
             */
             <>
               {/* ── Unauthenticated Login View: internal agents only ─────────────── */}
-              <UnauthenticatedTemplate key="unauth">
+              <SignedOut key="unauth">
                 <motion.div
                   key="unauth-content"
                   initial="hidden"
@@ -541,10 +554,10 @@ const AgentWrapper = () => {
                     />
                   </motion.div>
                 </motion.div>
-              </UnauthenticatedTemplate>
+              </SignedOut>
 
               {/* ── Authenticated Chat View: internal agents only ────────────────────── */}
-              <AuthenticatedTemplate key="auth">
+              <SignedIn key="auth">
                 <motion.div
                   key="auth-content"
                   initial={{ opacity: 0 }}
@@ -555,7 +568,7 @@ const AgentWrapper = () => {
                 >
                   <ChatInterface ref={chatRef} agentConfig={agentConfig} />
                 </motion.div>
-              </AuthenticatedTemplate>
+              </SignedIn>
             </>
           )}
         </AnimatePresence>
